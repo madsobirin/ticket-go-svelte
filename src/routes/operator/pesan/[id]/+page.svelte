@@ -11,6 +11,7 @@
 	let actionType = $state(''); // 'Lunas' | 'Belum Bayar'
 	let toastMsg = $state('');
 	let toastType = $state('success');
+	let zoomImageOpen = $state(false);
 
 	// Cek kesesuaian nomor resi
 	let resiMismatch = $derived(
@@ -161,6 +162,38 @@
 				</div>
 
 				{#if order.konfirmasi_no_resi}
+					{#if order.bukti_gambar}
+						<!-- Uploaded Real Screenshot / Receipt Photo -->
+						<div class="rounded-xl border border-emerald-200 bg-emerald-50/30 p-3 space-y-2.5">
+							<div class="flex items-center justify-between text-[11px]">
+								<span class="font-bold text-emerald-900">Foto Struk / Screenshot Asli Penumpang</span>
+								<button
+									type="button"
+									onclick={() => (zoomImageOpen = true)}
+									class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-black text-white text-[10px] font-bold transition"
+								>
+									<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+										<circle cx="11" cy="11" r="8" stroke-width="2" />
+										<line x1="21" y1="21" x2="16.65" y2="16.65" stroke-width="2" />
+									</svg>
+									<span>Perbesar Foto</span>
+								</button>
+							</div>
+							<button
+								type="button"
+								onclick={() => (zoomImageOpen = true)}
+								class="w-full rounded-lg overflow-hidden bg-white border border-slate-200 max-h-72 flex items-center justify-center cursor-zoom-in hover:border-purple-400 transition"
+								aria-label="Perbesar foto struk bukti pembayaran"
+							>
+								<img
+									src={order.bukti_gambar}
+									alt="Bukti pembayaran penumpang"
+									class="max-h-72 w-auto object-contain"
+								/>
+							</button>
+						</div>
+					{/if}
+
 					<!-- Digital Receipt Aesthetic Card -->
 					<div class="rounded-xl border border-slate-200 overflow-hidden shadow-xs">
 						<div class="bg-slate-900 text-white p-3.5 flex items-center justify-between">
@@ -366,4 +399,38 @@
 			</div>
 		</div>
 	</div>
+
+	{#if zoomImageOpen && order.bukti_gambar}
+		<div
+			class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 flex items-center justify-center p-4"
+			role="dialog"
+			aria-modal="true"
+		>
+			<button
+				type="button"
+				class="fixed inset-0 w-full h-full bg-transparent border-none cursor-zoom-out"
+				onclick={() => (zoomImageOpen = false)}
+				aria-label="Tutup pratinjau foto"
+			></button>
+			<div class="relative z-10 max-w-3xl max-h-[90vh] bg-white rounded-2xl p-3 shadow-2xl space-y-2">
+				<div class="flex items-center justify-between px-2 py-1 border-b border-slate-100 text-xs">
+					<span class="font-bold text-slate-900">
+						Foto Bukti Pembayaran #{order.resi_pesan} ({payment.channelLabel})
+					</span>
+					<button
+						type="button"
+						onclick={() => (zoomImageOpen = false)}
+						class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition"
+					>
+						Tutup
+					</button>
+				</div>
+				<img
+					src={order.bukti_gambar}
+					alt="Foto struk ukuran penuh"
+					class="max-h-[80vh] w-auto mx-auto object-contain rounded-lg"
+				/>
+			</div>
+		</div>
+	{/if}
 </div>

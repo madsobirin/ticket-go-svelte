@@ -91,6 +91,7 @@ CREATE TABLE IF NOT EXISTS `konfirmasi_pesan` (
   `no_rek` VARCHAR(100) NOT NULL,
   `tgl_transfer` DATE NOT NULL,
   `jam_transfer` TIME NOT NULL,
+  `bukti_gambar` MEDIUMTEXT DEFAULT NULL,
   `id_pesan` INT NOT NULL,
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT `fk_konfirmasi_pesan` FOREIGN KEY (`id_pesan`) REFERENCES `pesan` (`id_pesan`) ON DELETE CASCADE

@@ -7,6 +7,7 @@
 	const order = $derived(data.order);
 	const payment = $derived(parsePaymentProof(order.no_rek));
 	let cancelling = $state(false);
+	let zoomProofOpen = $state(false);
 
 	async function handleCancelOrder() {
 		if (!window.confirm(`Batalkan pesanan ${order.resi_pesan} (Kursi #${order.nomor_kursi})?`)) {
@@ -461,6 +462,34 @@
 							{order.no_resi || order.resi_pesan}
 						</span>
 					</div>
+
+					{#if order.bukti_gambar}
+						<div class="sm:col-span-2 pt-2 border-t border-slate-100 space-y-2">
+							<div class="flex items-center justify-between">
+								<span class="text-[11px] text-slate-500 font-semibold">
+									Lampiran Foto Struk Pembayaran
+								</span>
+								<button
+									type="button"
+									onclick={() => (zoomProofOpen = true)}
+									class="text-[11px] font-bold text-purple-700 hover:text-purple-800 transition"
+								>
+									Lihat Ukuran Penuh
+								</button>
+							</div>
+							<button
+								type="button"
+								onclick={() => (zoomProofOpen = true)}
+								class="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 p-2 max-h-48 flex items-center justify-center w-full cursor-zoom-in hover:border-purple-400 transition"
+							>
+								<img
+									src={order.bukti_gambar}
+									alt="Lampiran struk pembayaran"
+									class="max-h-44 w-auto object-contain rounded"
+								/>
+							</button>
+						</div>
+					{/if}
 				</div>
 			</div>
 
@@ -663,4 +692,36 @@
 			</div>
 		</div>
 	</div>
+
+	{#if zoomProofOpen && order.bukti_gambar}
+		<div
+			class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 flex items-center justify-center p-4"
+			role="dialog"
+			aria-modal="true"
+		>
+			<button
+				type="button"
+				class="fixed inset-0 w-full h-full bg-transparent border-none cursor-zoom-out"
+				onclick={() => (zoomProofOpen = false)}
+				aria-label="Tutup foto bukti"
+			></button>
+			<div class="relative z-10 max-w-2xl max-h-[90vh] bg-white rounded-2xl p-3 shadow-2xl space-y-2">
+				<div class="flex items-center justify-between px-2 py-1 border-b border-slate-100 text-xs">
+					<span class="font-bold text-slate-900">Foto Struk #{order.resi_pesan}</span>
+					<button
+						type="button"
+						onclick={() => (zoomProofOpen = false)}
+						class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold"
+					>
+						Tutup
+					</button>
+				</div>
+				<img
+					src={order.bukti_gambar}
+					alt="Foto struk ukuran penuh"
+					class="max-h-[80vh] w-auto mx-auto object-contain rounded-lg"
+				/>
+			</div>
+		</div>
+	{/if}
 </div>

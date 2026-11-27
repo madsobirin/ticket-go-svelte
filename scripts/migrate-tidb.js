@@ -48,6 +48,15 @@ async function runMigration() {
 	console.log('Menjalankan migrasi DDL & seed data...');
 	await conn.query(sql);
 
+	// Idempotent column migration for existing databases
+	const [cols] = await conn.query("SHOW COLUMNS FROM `konfirmasi_pesan` LIKE 'bukti_gambar'");
+	if (cols.length === 0) {
+		console.log('Menambahkan kolom `bukti_gambar` (MEDIUMTEXT) ke tabel `konfirmasi_pesan`...');
+		await conn.query(
+			'ALTER TABLE `konfirmasi_pesan` ADD COLUMN `bukti_gambar` MEDIUMTEXT DEFAULT NULL AFTER `jam_transfer`'
+		);
+	}
+
 	const [tables] = await conn.query('SHOW TABLES');
 	console.log('Migrasi selesai! Daftar tabel di database:', tables);
 

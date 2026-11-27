@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { requireRole } from '$lib/server/guard';
 import { kirimBuktiKeLoket } from '$lib/server/services/pemesanan';
 
+const SAFE_IMAGE_DATA_URL_REGEX = /^data:image\/(webp|jpeg|jpg|png);base64,[A-Za-z0-9+/=]+$/;
+
 export const paymentProofSchema = z.object({
 	id_pesan_list: z.array(z.number().int().positive()).min(1).max(8).optional(),
 	metode_bayar: z.enum(['qris', 'bank']).optional(),
@@ -16,12 +18,17 @@ export const paymentProofSchema = z.object({
 	tgl_transfer: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal pembayaran YYYY-MM-DD'),
 	jam_transfer: z
 		.string()
-		.regex(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/, 'Format jam pembayaran HH:MM')
+		.regex(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/, 'Format jam pembayaran HH:MM'),
+	bukti_gambar: z
+		.string()
+		.max(1_500_000, 'Ukuran gambar bukti terlalu besar (maksimal ~1 MB)')
+		.regex(SAFE_IMAGE_DATA_URL_REGEX, 'Format gambar harus berupa PNG, JPG, atau WebP')
+		.nullable()
+		.optional()
 });
 
 /**
- * Handler bersama untuk POST /api/member/pesanan/[id]/kirim dan /konfirmasi
- * agar tidak ada duplikasi validasi maupun ketidaksinkronan kontrak.
+ * Handler bersama untuk POST /api/member/pesanan/[id]/kirim dan /konfirmasi.
  *
  * @param {import('@sveltejs/kit').RequestEvent} event
  */
@@ -67,7 +74,8 @@ export async function handleSubmitPaymentProof(event) {
 			kanal_bayar: parsed.data.kanal_bayar,
 			no_rek: parsed.data.no_rek,
 			tgl_transfer: parsed.data.tgl_transfer,
-			jam_transfer: jam
+			jam_transfer: jam,
+			bukti_gambar: parsed.data.bukti_gambar ?? null
 		});
 		return json({ data: result }, { status: 201 });
 	} catch (err) {

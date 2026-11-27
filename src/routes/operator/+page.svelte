@@ -286,7 +286,7 @@
 									</div>
 									{#if item.konfirmasi_no_resi}
 										<span class="font-mono text-[10px] text-emerald-700 block mt-0.5 font-semibold">
-											Slip Terunggah
+											{item.has_bukti_gambar ? 'Foto Struk Terlampir' : 'Data Mutasi Masuk'}
 										</span>
 									{:else}
 										<span class="font-mono text-[10px] text-slate-400 block mt-0.5">

@@ -118,7 +118,8 @@ export async function pesanKursi({ id_jadwal, id_member, kursiList }) {
  *   kanal_bayar?: string,
  *   no_rek: string,
  *   tgl_transfer: string,
- *   jam_transfer: string
+ *   jam_transfer: string,
+ *   bukti_gambar?: string | null
  * }} param0
  */
 export async function kirimBuktiKeLoket({
@@ -129,7 +130,8 @@ export async function kirimBuktiKeLoket({
 	kanal_bayar,
 	no_rek,
 	tgl_transfer,
-	jam_transfer
+	jam_transfer,
+	bukti_gambar = null
 }) {
 	const targetIds =
 		Array.isArray(id_pesan_list) && id_pesan_list.length > 0
@@ -233,6 +235,7 @@ export async function kirimBuktiKeLoket({
 					no_rek: storedRek,
 					tgl_transfer,
 					jam_transfer,
+					bukti_gambar,
 					id_pesan: row.id_pesan
 				},
 				conn
@@ -260,7 +263,8 @@ export async function kirimBuktiKeLoket({
 			no_resi: resiList[0],
 			resi_list: resiList,
 			status: 'Dalam Proses',
-			metode_bayar: parsed.method || 'bank'
+			metode_bayar: parsed.method || 'bank',
+			has_bukti_gambar: Boolean(bukti_gambar)
 		};
 	} catch (err) {
 		await conn.rollback();

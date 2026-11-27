@@ -52,7 +52,9 @@ export async function findPesananByIds(ids) {
 			COALESCE(kp.no_resi, CONCAT('PSN-', LPAD(p.id_pesan, GREATEST(4, CHAR_LENGTH(CAST(p.id_pesan AS CHAR))), '0'))) as no_resi,
 			kp.no_rek,
 			DATE_FORMAT(kp.tgl_transfer, '%Y-%m-%d') as tgl_transfer,
-			TIME_FORMAT(kp.jam_transfer, '%H:%i') as jam_transfer
+			TIME_FORMAT(kp.jam_transfer, '%H:%i') as jam_transfer,
+			kp.bukti_gambar,
+			(kp.bukti_gambar IS NOT NULL AND kp.bukti_gambar <> '') as has_bukti_gambar
 		FROM pesan p
 		JOIN member m ON p.id_member = m.id_member
 		JOIN jadwal j ON p.id_jadwal = j.id_jadwal
@@ -136,7 +138,8 @@ export async function findPesananByMember(id_member) {
 			COALESCE(kp.no_resi, CONCAT('PSN-', LPAD(p.id_pesan, GREATEST(4, CHAR_LENGTH(CAST(p.id_pesan AS CHAR))), '0'))) as no_resi,
 			kp.no_rek,
 			DATE_FORMAT(kp.tgl_transfer, '%Y-%m-%d') as tgl_transfer,
-			TIME_FORMAT(kp.jam_transfer, '%H:%i') as jam_transfer
+			TIME_FORMAT(kp.jam_transfer, '%H:%i') as jam_transfer,
+			(kp.bukti_gambar IS NOT NULL AND kp.bukti_gambar <> '') as has_bukti_gambar
 		FROM pesan p
 		JOIN jadwal j ON p.id_jadwal = j.id_jadwal
 		LEFT JOIN kota_asal ka ON j.id_kota_asal = ka.id_kota_asal
@@ -175,7 +178,9 @@ export async function findPesananById(id_pesan) {
 			COALESCE(kp.no_resi, CONCAT('PSN-', LPAD(p.id_pesan, GREATEST(4, CHAR_LENGTH(CAST(p.id_pesan AS CHAR))), '0'))) as no_resi,
 			kp.no_rek,
 			DATE_FORMAT(kp.tgl_transfer, '%Y-%m-%d') as tgl_transfer,
-			TIME_FORMAT(kp.jam_transfer, '%H:%i') as jam_transfer
+			TIME_FORMAT(kp.jam_transfer, '%H:%i') as jam_transfer,
+			kp.bukti_gambar,
+			(kp.bukti_gambar IS NOT NULL AND kp.bukti_gambar <> '') as has_bukti_gambar
 		FROM pesan p
 		JOIN member m ON p.id_member = m.id_member
 		JOIN jadwal j ON p.id_jadwal = j.id_jadwal
@@ -214,7 +219,8 @@ export async function findAllPesanan(statusFilter = null) {
 			COALESCE(kp.no_resi, CONCAT('PSN-', LPAD(p.id_pesan, GREATEST(4, CHAR_LENGTH(CAST(p.id_pesan AS CHAR))), '0'))) as no_resi,
 			kp.no_rek,
 			DATE_FORMAT(kp.tgl_transfer, '%Y-%m-%d') as tgl_transfer,
-			TIME_FORMAT(kp.jam_transfer, '%H:%i') as jam_transfer
+			TIME_FORMAT(kp.jam_transfer, '%H:%i') as jam_transfer,
+			(kp.bukti_gambar IS NOT NULL AND kp.bukti_gambar <> '') as has_bukti_gambar
 		FROM pesan p
 		JOIN member m ON p.id_member = m.id_member
 		JOIN jadwal j ON p.id_jadwal = j.id_jadwal
