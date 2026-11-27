@@ -1,8 +1,11 @@
 <script>
 	import { invalidateAll } from '$app/navigation';
+	import { formatRupiah } from '$lib/formatters';
+	import { parsePaymentProof } from '$lib/payment-info';
 
 	let { data } = $props();
 	let order = $derived(data.order);
+	let payment = $derived(parsePaymentProof(order.no_rek));
 
 	let submitting = $state(false);
 	let actionType = $state(''); // 'Lunas' | 'Belum Bayar'
@@ -13,24 +16,6 @@
 	let resiMismatch = $derived(
 		order.konfirmasi_no_resi && order.resi_pesan !== order.konfirmasi_no_resi
 	);
-
-	function formatRupiah(num) {
-		return new Intl.NumberFormat('id-ID', {
-			style: 'currency',
-			currency: 'IDR',
-			maximumFractionDigits: 0
-		}).format(num);
-	}
-
-	function detectBankName(no_rek) {
-		if (!no_rek) return { code: 'BRI', label: 'Bank Rakyat Indonesia (BRI)' };
-		const str = String(no_rek).toLowerCase();
-		if (str.includes('bca')) return { code: 'BCA', label: 'Bank Central Asia (BCA)' };
-		if (str.includes('bri')) return { code: 'BRI', label: 'Bank Rakyat Indonesia (BRI)' };
-		if (str.includes('bni')) return { code: 'BNI', label: 'Bank Negara Indonesia (BNI)' };
-		if (str.includes('mandiri')) return { code: 'MDR', label: 'Bank Mandiri' };
-		return { code: 'TF', label: 'Transfer Antar Bank' };
-	}
 
 	async function ubahStatus(targetStatus) {
 		if (submitting) return;
@@ -169,20 +154,25 @@
 		<div class="lg:col-span-5 space-y-4">
 			<div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
 				<div class="flex items-center justify-between pb-2 border-b border-slate-100">
-					<h2 class="text-sm font-bold text-slate-900">Pratinjau Slip Transfer Bank</h2>
-					<span class="text-[10px] font-mono text-slate-400 font-bold uppercase">Struk M-Banking</span>
+					<h2 class="text-sm font-bold text-slate-900">Pratinjau Bukti Pembayaran</h2>
+					<span class="text-[10px] font-mono text-slate-400 font-bold uppercase">
+						{payment.method === 'qris' ? 'Mutasi QRIS' : 'Struk Digital'}
+					</span>
 				</div>
 
 				{#if order.konfirmasi_no_resi}
-					{@const bank = detectBankName(order.no_rek)}
-					<!-- Digital Bank Receipt Aesthetic Card -->
+					<!-- Digital Receipt Aesthetic Card -->
 					<div class="rounded-xl border border-slate-200 overflow-hidden shadow-xs">
 						<div class="bg-slate-900 text-white p-3.5 flex items-center justify-between">
 							<div class="flex items-center gap-2">
-								<div class="w-6 h-6 rounded bg-purple-600 flex items-center justify-center font-bold text-[10px] text-white">
-									{bank.code}
+								<div class={`px-1.5 h-6 rounded flex items-center justify-center font-bold text-[10px] text-white ${
+									payment.method === 'qris' ? 'bg-rose-600' : 'bg-purple-600'
+								}`}>
+									{payment.badgeCode}
 								</div>
-								<span class="text-xs font-semibold tracking-wider font-mono">DIGITAL RECEIPT</span>
+								<span class="text-xs font-semibold tracking-wider font-mono">
+									{payment.method === 'qris' ? 'QRIS DIGITAL RECEIPT' : 'DIGITAL RECEIPT'}
+								</span>
 							</div>
 							<svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -191,7 +181,7 @@
 
 						<div class="p-4 bg-slate-50 space-y-3 font-mono text-xs">
 							<div class="text-center py-2 border-b border-slate-200">
-								<span class="text-[10px] text-slate-500 uppercase tracking-wider block">Nominal Ditransfer</span>
+								<span class="text-[10px] text-slate-500 uppercase tracking-wider block">Nominal Pembayaran</span>
 								<span class="text-xl font-black text-slate-900 block mt-0.5">{formatRupiah(order.harga)}</span>
 								<span class="text-[10px] text-slate-400 block mt-0.5">
 									{order.tgl_transfer} • {order.jam_transfer || '09:00'} WIB
@@ -199,21 +189,25 @@
 							</div>
 
 							<div class="space-y-1.5 text-slate-600 text-[11px]">
-								<div class="flex justify-between">
-									<span class="text-slate-400">Pengirim:</span>
-									<span class="font-bold text-slate-800">{order.nama_member}</span>
+								<div class="flex justify-between gap-2">
+									<span class="text-slate-400">Penumpang:</span>
+									<span class="font-bold text-slate-800 text-right">{order.nama_member}</span>
 								</div>
-								<div class="flex justify-between">
-									<span class="text-slate-400">Rekening Tujuan:</span>
-									<span class="text-slate-800">{order.no_rek || '1140029381029'}</span>
+								<div class="flex justify-between gap-2">
+									<span class="text-slate-400">Kanal Bayar:</span>
+									<span class="font-bold text-slate-800 text-right">{payment.channelLabel}</span>
 								</div>
-								<div class="flex justify-between">
-									<span class="text-slate-400">Kanal Bank:</span>
-									<span class="font-bold text-slate-800">{bank.label}</span>
+								<div class="flex justify-between gap-2">
+									<span class="text-slate-400">{payment.senderLabel}:</span>
+									<span class="text-slate-800 text-right break-all">{payment.senderRef}</span>
 								</div>
-								<div class="flex justify-between">
+								<div class="flex justify-between gap-2">
+									<span class="text-slate-400">Tujuan Merchant:</span>
+									<span class="text-slate-700 text-right">{payment.destinationLabel}</span>
+								</div>
+								<div class="flex justify-between gap-2">
 									<span class="text-slate-400">No. Referensi:</span>
-									<span class="font-bold text-purple-700">{order.konfirmasi_no_resi}</span>
+									<span class="font-bold text-purple-700 text-right">{order.konfirmasi_no_resi}</span>
 								</div>
 							</div>
 						</div>

@@ -7,6 +7,7 @@
 	let pesananList = $state([]);
 	let loading = $state(true);
 	let errorMsg = $state('');
+	let cancellingId = $state(null);
 
 	let searchQuery = $state('');
 	let activeTab = $state('semua'); // 'semua' | 'lunas' | 'proses' | 'belum'
@@ -40,6 +41,26 @@
 			errorMsg = 'Gagal menghubungi server';
 		} finally {
 			loading = false;
+		}
+	}
+
+	async function handleCancelOrder(order) {
+		if (!window.confirm(`Batalkan pesanan ${order.resi_pesan} (Kursi #${order.nomor_kursi})?`)) {
+			return;
+		}
+		cancellingId = order.id_pesan;
+		try {
+			const res = await fetch(`/api/member/pesanan/${order.id_pesan}`, { method: 'DELETE' });
+			const json = await res.json();
+			if (!res.ok) {
+				window.alert(json.error?.message ?? 'Gagal membatalkan pesanan');
+				return;
+			}
+			pesananList = pesananList.filter((p) => p.id_pesan !== order.id_pesan);
+		} catch {
+			window.alert('Gagal menghubungi server saat membatalkan pesanan');
+		} finally {
+			cancellingId = null;
 		}
 	}
 
@@ -338,7 +359,7 @@
 										<p class="text-[11px] text-slate-500 font-medium">
 											{formatRupiah(order.harga)} •
 											{#if order.status === 'Lunas'}
-												<span class="text-emerald-700 font-semibold">Transfer Terverifikasi</span>
+												<span class="text-emerald-700 font-semibold">Pembayaran Terverifikasi</span>
 											{:else if order.status === 'Dalam Proses'}
 												<span class="text-amber-700 font-semibold">Bukti Diunggah</span>
 											{:else}
@@ -371,7 +392,7 @@
 											href={`/member/pesanan/${order.id_pesan}/bayar`}
 											class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition shadow-2xs"
 										>
-											Upload Ulang
+											Lihat Tagihan
 										</a>
 										<a
 											href={`/member/pesanan/${order.id_pesan}`}
@@ -383,6 +404,14 @@
 											<span>Cek Verifikasi Loket</span>
 										</a>
 									{:else}
+										<button
+											type="button"
+											disabled={cancellingId === order.id_pesan}
+											onclick={() => handleCancelOrder(order)}
+											class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50/50 hover:bg-rose-50 text-xs font-semibold text-rose-700 transition disabled:opacity-50"
+										>
+											{cancellingId === order.id_pesan ? 'Batal...' : 'Batalkan'}
+										</button>
 										<a
 											href={`/member/pesanan/${order.id_pesan}`}
 											class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition shadow-2xs"

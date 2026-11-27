@@ -1,6 +1,7 @@
 <script>
 	import { onMount } from 'svelte';
-	import { invalidateAll } from '$app/navigation';
+	import { formatRupiah } from '$lib/formatters';
+	import { parsePaymentProof } from '$lib/payment-info';
 
 	let pesananList = $state([]);
 	let loading = $state(true);
@@ -36,24 +37,6 @@
 	function setFilter(status) {
 		activeFilter = status;
 		loadPesanan(status);
-	}
-
-	function formatRupiah(num) {
-		return new Intl.NumberFormat('id-ID', {
-			style: 'currency',
-			currency: 'IDR',
-			maximumFractionDigits: 0
-		}).format(num);
-	}
-
-	function detectBankName(no_rek) {
-		if (!no_rek) return { code: 'MDR', label: 'Mandiri Livin' };
-		const str = String(no_rek).toLowerCase();
-		if (str.includes('bca')) return { code: 'BCA', label: 'BCA Mobile' };
-		if (str.includes('bri')) return { code: 'BRI', label: 'BRImo' };
-		if (str.includes('bni')) return { code: 'BNI', label: 'BNI Mobile' };
-		if (str.includes('mandiri')) return { code: 'MDR', label: 'Mandiri Livin' };
-		return { code: 'TF', label: 'Transfer Bank' };
 	}
 
 	// Filter list based on search query
@@ -256,7 +239,7 @@
 					</thead>
 					<tbody class="divide-y divide-slate-100 text-xs">
 						{#each filteredList as item (item.id_pesan)}
-							{@const bank = detectBankName(item.no_rek)}
+							{@const payment = parsePaymentProof(item.no_rek)}
 							<tr class="hover:bg-slate-50/80 transition-colors">
 								<td class="p-3.5">
 									<div class="flex items-center gap-2">
@@ -294,8 +277,12 @@
 
 								<td class="p-3.5">
 									<div class="flex items-center gap-1.5">
-										<span class="font-mono font-bold text-slate-800">{bank.code}</span>
-										<span class="text-[11px] text-slate-500">({bank.label})</span>
+										<span class={`px-1.5 py-0.5 rounded font-mono font-bold text-[10px] ${
+											payment.method === 'qris'
+												? 'bg-rose-50 text-rose-700 border border-rose-200'
+												: 'bg-slate-100 text-slate-800'
+										}`}>{payment.badgeCode}</span>
+										<span class="text-[11px] text-slate-500">({payment.channelLabel})</span>
 									</div>
 									{#if item.konfirmasi_no_resi}
 										<span class="font-mono text-[10px] text-emerald-700 block mt-0.5 font-semibold">

@@ -1,25 +1,35 @@
 <script>
+	import { formatRupiah, formatTanggalIndo } from '$lib/formatters';
+	import { parsePaymentProof } from '$lib/payment-info';
+
 	let { data } = $props();
 
 	const order = $derived(data.order);
+	const payment = $derived(parsePaymentProof(order.no_rek));
+	let cancelling = $state(false);
 
-	function formatRupiah(num) {
-		return new Intl.NumberFormat('id-ID', {
-			style: 'currency',
-			currency: 'IDR',
-			maximumFractionDigits: 0
-		}).format(num || 0);
+	async function handleCancelOrder() {
+		if (!window.confirm(`Batalkan pesanan ${order.resi_pesan} (Kursi #${order.nomor_kursi})?`)) {
+			return;
+		}
+		cancelling = true;
+		try {
+			const res = await fetch(`/api/member/pesanan/${order.id_pesan}`, { method: 'DELETE' });
+			const json = await res.json();
+			if (!res.ok) {
+				cancelling = false;
+				window.alert(json.error?.message ?? 'Gagal membatalkan pesanan');
+				return;
+			}
+			window.location.href = '/member/pesanan';
+		} catch {
+			cancelling = false;
+			window.alert('Terjadi kesalahan jaringan saat membatalkan pesanan');
+		}
 	}
 
 	function formatHariTanggal(dateStr) {
-		if (!dateStr) return '';
-		const date = new Date(dateStr);
-		return new Intl.DateTimeFormat('id-ID', {
-			weekday: 'long',
-			day: 'numeric',
-			month: 'long',
-			year: 'numeric'
-		}).format(date);
+		return formatTanggalIndo(dateStr, 'long');
 	}
 </script>
 
@@ -147,9 +157,9 @@
 					{order.status === 'Dalam Proses' || order.status === 'Lunas' ? '✓' : '2'}
 				</div>
 				<div>
-					<p class="text-xs font-bold text-slate-900">Kirim Bukti Transfer</p>
+					<p class="text-xs font-bold text-slate-900">Kirim Bukti Pembayaran</p>
 					<p class="text-[11px] text-slate-500 mt-0.5">
-						{order.no_rek ? `Rek: ${order.no_rek}` : 'Belum diunggah'}
+						{payment.isEmpty ? 'Belum diunggah' : payment.channelLabel}
 					</p>
 					<span
 						class={`text-[10px] font-semibold mt-1 inline-block ${
@@ -253,9 +263,9 @@
 				<div class="space-y-1">
 					<p class="font-bold text-slate-900">Bukti Pembayaran Sedang Diverifikasi Meja Loket</p>
 					<p class="text-slate-600 leading-relaxed">
-						Bukti transfer dari rekening <strong>{order.no_rek || 'Pengirim'}</strong> telah berhasil
-						diterima sistem. Petugas kasir loket sedang mencocokkan nominal transfer dengan mutasi bank
-						resmi. Estimasi pengecekan 5–15 menit.
+						Bukti pembayaran melalui <strong>{payment.channelLabel}</strong> ({payment.senderRef})
+						telah diterima sistem. Petugas kasir loket sedang mencocokkan nominal pembayaran dengan
+						mutasi resmi. Estimasi pengecekan 5–15 menit.
 					</p>
 				</div>
 			</div>
@@ -430,9 +440,9 @@
 					</div>
 
 					<div>
-						<p class="text-[11px] text-slate-400">Nomor Rekening Pengirim</p>
+						<p class="text-[11px] text-slate-400">{payment.senderLabel}</p>
 						<p class="text-xs font-bold text-slate-900 font-mono mt-0.5">
-							{order.no_rek ? order.no_rek : '- Belum diisi -'}
+							{payment.isEmpty ? '- Belum diisi -' : `${payment.channelLabel} • ${payment.senderRef}`}
 						</p>
 					</div>
 
@@ -565,10 +575,16 @@
 									stroke-linecap="round"
 									stroke-linejoin="round"
 									stroke-width="2"
-									d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
+									d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+								/>
+								<path
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									stroke-width="2"
+									d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
 								/>
 							</svg>
-							<span>Unggah Ulang Bukti Transfer</span>
+							<span>Lihat Tagihan &amp; QRIS</span>
 						</a>
 					{:else}
 						<a
@@ -583,8 +599,17 @@
 									d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"
 								/>
 							</svg>
-							<span>Kirim Bukti Pembayaran</span>
+							<span>Bayar via QRIS / Transfer</span>
 						</a>
+
+						<button
+							type="button"
+							disabled={cancelling}
+							onclick={handleCancelOrder}
+							class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-50/60 hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold transition disabled:opacity-50"
+						>
+							<span>{cancelling ? 'Membatalkan Pesanan...' : 'Batalkan Pesanan'}</span>
+						</button>
 					{/if}
 
 					<a
