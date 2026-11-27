@@ -6,8 +6,8 @@ import { pool } from '$lib/server/db';
 
 const updateMemberSchema = z.object({
 	nama: z.string().min(2, 'Nama minimal 2 karakter').max(100, 'Nama maksimal 100 karakter'),
-	alamat: z.string().min(3, 'Alamat minimal 3 karakter').max(100, 'Alamat maksimal 100 karakter'),
-	telepon: z.string().min(8, 'Nomor telepon minimal 8 digit').max(20, 'Nomor telepon maksimal 20 digit'),
+	alamat: z.string().min(3, 'Alamat minimal 3 karakter').max(100, 'Alamat maksimal 100 karakter').or(z.literal('')),
+	telepon: z.string().min(8, 'Nomor telepon minimal 8 digit').max(20, 'Nomor telepon maksimal 20 digit').or(z.literal('')),
 	jen_kelamin: z.enum(['L', 'P'], { message: 'Jenis kelamin harus L atau P' }),
 	username: z.string().min(3, 'Username minimal 3 karakter').max(20, 'Username maksimal 20 karakter'),
 	password: z.string().min(6, 'Password minimal 6 karakter').optional().or(z.literal(''))
@@ -30,7 +30,8 @@ export async function PUT(event) {
 
 	const parsed = updateMemberSchema.safeParse(body);
 	if (!parsed.success) {
-		const message = parsed.error.errors[0]?.message ?? 'Data tidak valid';
+		const firstIssue = parsed.error.issues?.[0] ?? parsed.error.errors?.[0];
+		const message = firstIssue?.message ?? 'Data tidak valid';
 		return json({ error: { code: 'VALIDATION', message } }, { status: 400 });
 	}
 

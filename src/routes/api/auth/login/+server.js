@@ -3,7 +3,12 @@ import bcrypt from 'bcrypt';
 import { setSession } from '$lib/server/auth';
 import { findAdminByEmail, updateAdminPassword } from '$lib/server/repositories/admin';
 import { findOperatorByUser, updateOperatorPassword } from '$lib/server/repositories/operator';
-import { findMemberByUsername, updateMemberPassword } from '$lib/server/repositories/member';
+import {
+	ensureMemberGoogleColumns,
+	findMemberByEmail,
+	findMemberByUsername,
+	updateMemberPassword
+} from '$lib/server/repositories/member';
 
 /**
  * Verifikasi password: coba bcrypt dulu, lalu fallback ke plaintext untuk akun lama.
@@ -90,8 +95,15 @@ export async function POST({ request, ...event }) {
 			return json({ data: { role: 'operator', redirect: '/operator' } });
 		}
 
-		// 3. Cek tabel member (kolom: username)
-		const member = await findMemberByUsername(identifier);
+		// 3. Cek tabel member (kolom: username atau email)
+		let member = await findMemberByUsername(identifier);
+		if (!member && identifier.includes('@')) {
+			await ensureMemberGoogleColumns();
+			const byEmail = await findMemberByEmail(identifier.toLowerCase());
+			if (byEmail) {
+				member = await findMemberByUsername(byEmail.username);
+			}
+		}
 		if (member) {
 			// Upgrade hash member kini aman: kolom sudah varchar(255)
 			const valid = await verifyPassword(password, member.password, (hashed) =>

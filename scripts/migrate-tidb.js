@@ -57,6 +57,20 @@ async function runMigration() {
 		);
 	}
 
+	const [memberEmailCol] = await conn.query("SHOW COLUMNS FROM `member` LIKE 'email'");
+	if (memberEmailCol.length === 0) {
+		console.log('Menambahkan kolom `email` ke tabel `member`...');
+		await conn.query('ALTER TABLE `member` ADD COLUMN `email` VARCHAR(100) DEFAULT NULL AFTER `username`');
+		await conn.query('ALTER TABLE `member` ADD UNIQUE INDEX `idx_member_email` (`email`)');
+	}
+
+	const [memberGoogleCol] = await conn.query("SHOW COLUMNS FROM `member` LIKE 'google_id'");
+	if (memberGoogleCol.length === 0) {
+		console.log('Menambahkan kolom `google_id` ke tabel `member`...');
+		await conn.query('ALTER TABLE `member` ADD COLUMN `google_id` VARCHAR(100) DEFAULT NULL AFTER `email`');
+		await conn.query('ALTER TABLE `member` ADD UNIQUE INDEX `idx_member_google_id` (`google_id`)');
+	}
+
 	const [tables] = await conn.query('SHOW TABLES');
 	console.log('Migrasi selesai! Daftar tabel di database:', tables);
 

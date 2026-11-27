@@ -58,11 +58,11 @@
 
 	function startEdit(item) {
 		editingId = item.id_member;
-		nama = item.nama;
-		alamat = item.alamat;
-		telepon = item.telepon;
-		jenKelamin = item.jen_kelamin;
-		username = item.username;
+		nama = item.nama ?? '';
+		alamat = item.alamat ?? '';
+		telepon = item.telepon ?? '';
+		jenKelamin = item.jen_kelamin === 'L' || item.jen_kelamin === 'P' ? item.jen_kelamin : 'L';
+		username = item.username ?? '';
 		password = ''; // Kosongkan jika tidak ingin mengubah password
 		errorMsg = '';
 		successMsg = '';
@@ -332,13 +332,15 @@
 								</td>
 
 								<td class="p-3.5">
-									<div class="font-mono font-bold text-slate-800">{item.telepon}</div>
+									<div class="font-mono font-bold text-slate-800">{item.telepon || '-'}</div>
 									<span class={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold mt-0.5 ${
 										item.jen_kelamin === 'L' 
 											? 'bg-blue-50 text-blue-700 border border-blue-100' 
-											: 'bg-rose-50 text-rose-700 border border-rose-100'
+											: item.jen_kelamin === 'P'
+												? 'bg-rose-50 text-rose-700 border border-rose-100'
+												: 'bg-slate-100 text-slate-600 border border-slate-200'
 									}`}>
-										{item.jen_kelamin === 'L' ? 'Laki-Laki' : 'Perempuan'}
+										{item.jen_kelamin === 'L' ? 'Laki-Laki' : item.jen_kelamin === 'P' ? 'Perempuan' : '-'}
 									</span>
 								</td>
 

@@ -1,5 +1,6 @@
 <script>
 	import logo from '$lib/assets/logo.png';
+	import GoogleSignInButton from '$lib/components/GoogleSignInButton.svelte';
 	let nama = $state('');
 	let alamat = $state('');
 	let telepon = $state('');
@@ -377,6 +378,8 @@
 						</button>
 					</div>
 				</form>
+
+				<GoogleSignInButton href="/api/auth/google" label="Daftar dengan Google" disabled={loading} />
 
 				<!-- Switch to Login -->
 				<div class="card-footer-switch">

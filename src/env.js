@@ -13,5 +13,8 @@ export const variables = defineEnvVars({
 			.default(
 				'00020101021126570011ID.DANA.WWW011893600915303662084402090366208440303UMI51440014ID.CO.QRIS.WWW0215ID10266300376080303UMI5204599953033605802ID5912hita, Retail6009Indramayu6105452526304C322'
 			)
-	}
+	},
+	GOOGLE_CLIENT_ID: { schema: z.string().optional().default('') },
+	GOOGLE_CLIENT_SECRET: { schema: z.string().optional().default('') },
+	GOOGLE_REDIRECT_URI: { schema: z.string().optional().default('') }
 });
