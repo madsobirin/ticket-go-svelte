@@ -1,6 +1,7 @@
 <script>
 	import { page } from '$app/state';
 	import logo from '$lib/assets/logo.png';
+	import GoogleSignInButton from '$lib/components/GoogleSignInButton.svelte';
 
 	let identifier = $state('');
 	let password = $state('');
@@ -19,6 +20,34 @@
 			? 'Silakan masuk ke akun Member Anda terlebih dahulu untuk memesan tiket perjalanan.'
 			: ''
 	);
+
+	const googleErrorMessages = {
+		google_not_configured:
+			'Login Google belum dikonfigurasi. Isi GOOGLE_CLIENT_ID dan GOOGLE_CLIENT_SECRET di file .env.',
+		google_cancelled: 'Proses masuk dengan Google dibatalkan.',
+		google_invalid_state: 'Sesi otentikasi Google tidak valid atau telah kedaluwarsa. Silakan coba lagi.',
+		google_email_unverified: 'Email pada akun Google Anda belum terverifikasi.',
+		google_token_failed: 'Gagal memverifikasi token Google (cek GOOGLE_CLIENT_SECRET & GOOGLE_REDIRECT_URI).',
+		google_db_failed: 'Akun Google terverifikasi, tetapi gagal menyimpan ke database.',
+		google_auth_failed: 'Gagal masuk menggunakan akun Google. Silakan coba lagi.'
+	};
+
+	let oauthErrorMsg = $derived.by(() => {
+		const code = page.url.searchParams.get('error') ?? '';
+		const base = googleErrorMessages[code] ?? '';
+		if (!base) return '';
+		const detail = page.url.searchParams.get('detail');
+		return detail ? `${base} (${detail})` : base;
+	});
+	let activeErrorMsg = $derived(errorMsg || oauthErrorMsg);
+
+	let googleAuthHref = $derived.by(() => {
+		const targetRedirect = page.url.searchParams.get('redirect');
+		if (targetRedirect && targetRedirect.startsWith('/') && !targetRedirect.startsWith('//')) {
+			return `/api/auth/google?redirect=${encodeURIComponent(targetRedirect)}`;
+		}
+		return '/api/auth/google';
+	});
 
 	async function handleSubmit(e) {
 		e.preventDefault();
@@ -116,7 +145,7 @@
 					</div>
 				{/if}
 
-				{#if errorMsg}
+				{#if activeErrorMsg}
 					<div class="alert-error" role="alert">
 						<svg
 							viewBox="0 0 24 24"
@@ -130,7 +159,7 @@
 							<line x1="12" y1="8" x2="12" y2="12" />
 							<line x1="12" y1="16" x2="12.01" y2="16" />
 						</svg>
-						<span>{errorMsg}</span>
+						<span>{activeErrorMsg}</span>
 					</div>
 				{/if}
 
@@ -234,6 +263,8 @@
 						</button>
 					</div>
 				</form>
+
+				<GoogleSignInButton href={googleAuthHref} label="Masuk dengan Google" disabled={loading} />
 
 				<!-- Switch to Register -->
 				<div class="card-footer-switch">
